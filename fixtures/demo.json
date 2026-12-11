@@ -401,5 +401,358 @@
       "epoch": 1,
       "at": 129
     }
+  },
+  {
+    "action": "search-bearing-alarms",
+    "data": {
+      "scope": "harbor-service-dock",
+      "at": 130,
+      "receipt": "patrol-a",
+      "shaft": "stern",
+      "wanted": [
+        "axial",
+        "lateral"
+      ],
+      "rpm": 1550,
+      "floor": 25
+    },
+    "expect": {
+      "selected": "outer-band",
+      "epoch": 2
+    }
+  },
+  {
+    "action": "search-bearing-alarms",
+    "data": {
+      "scope": "harbor-service-dock",
+      "at": 130,
+      "receipt": "patrol-b",
+      "shaft": "stern",
+      "wanted": [
+        "axial",
+        "lateral"
+      ],
+      "rpm": 1550,
+      "floor": 25
+    },
+    "expect": {
+      "selected": "outer-band"
+    }
+  },
+  {
+    "action": "search-bearing-alarms",
+    "data": {
+      "scope": "harbor-service-dock",
+      "at": 130,
+      "receipt": "patrol-c",
+      "shaft": "stern",
+      "wanted": [
+        "axial",
+        "lateral"
+      ],
+      "rpm": 1550,
+      "floor": 100000
+    },
+    "expect": {
+      "selected": null
+    }
+  },
+  {
+    "action": "search-bearing-alarms",
+    "data": {
+      "scope": "harbor-service-dock",
+      "at": 130,
+      "receipt": "patrol-d",
+      "shaft": "stern",
+      "wanted": [
+        "axial",
+        "lateral"
+      ],
+      "rpm": 1550,
+      "floor": 100000
+    },
+    "expect": {
+      "selected": null
+    }
+  },
+  {
+    "action": "seal-shift-lots",
+    "data": {
+      "shift": "shift-stern-1",
+      "receipts": [
+        "patrol-a",
+        "patrol-b",
+        "patrol-c",
+        "patrol-d"
+      ],
+      "pairs": [
+        [
+          "patrol-a",
+          "patrol-b"
+        ],
+        [
+          "patrol-a",
+          "patrol-c"
+        ],
+        [
+          "patrol-a",
+          "patrol-d"
+        ],
+        [
+          "patrol-b",
+          "patrol-c"
+        ],
+        [
+          "patrol-b",
+          "patrol-d"
+        ],
+        [
+          "patrol-c",
+          "patrol-d"
+        ]
+      ],
+      "lots": 4,
+      "wishes": [
+        {
+          "pair": [
+            "patrol-a",
+            "patrol-b"
+          ],
+          "count": 2
+        },
+        {
+          "pair": [
+            "patrol-a",
+            "patrol-c"
+          ],
+          "count": 2
+        }
+      ]
+    },
+    "expect": {
+      "shift": "shift-stern-1",
+      "epoch": 2,
+      "reused": false
+    }
+  },
+  {
+    "action": "record-bearing-review",
+    "data": {
+      "receipt": "patrol-c",
+      "event": "teardown-c",
+      "at": 131,
+      "received": 132,
+      "label": "alarm_missed",
+      "order": "lateral",
+      "rpm": 1550
+    },
+    "error": 409
+  },
+  {
+    "action": "draw-shift-lot",
+    "data": {
+      "shift": "shift-stern-1",
+      "lot": 2
+    },
+    "expect": {
+      "lot": 2,
+      "receipts": [
+        "patrol-a",
+        "patrol-c"
+      ],
+      "reused": false
+    }
+  },
+  {
+    "action": "record-bearing-review",
+    "data": {
+      "receipt": "patrol-c",
+      "event": "teardown-c",
+      "at": 131,
+      "received": 132,
+      "label": "alarm_missed",
+      "order": "lateral",
+      "rpm": 1550
+    },
+    "expect": {
+      "recorded": true,
+      "item": null,
+      "label": "alarm_missed"
+    }
+  },
+  {
+    "action": "record-bearing-review",
+    "data": {
+      "receipt": "patrol-d",
+      "event": "teardown-d",
+      "at": 131,
+      "received": 132,
+      "label": "alarm_missed",
+      "order": "lateral",
+      "rpm": 1550
+    },
+    "error": 409
+  },
+  {
+    "action": "sample-outcomes",
+    "data": {
+      "scope": "harbor-service-dock",
+      "epoch": 2,
+      "at": 135
+    },
+    "expect": {
+      "as_of": 135,
+      "next": null
+    }
+  },
+  {
+    "action": "stage-bearing-index",
+    "data": {
+      "name": "reinforced-index",
+      "baseline": "inner-band",
+      "ttl": 90,
+      "budget": 175,
+      "min_sample": 1,
+      "scope_floor": 1,
+      "holdout_bp": 0,
+      "entries": [
+        {
+          "key": "inner-band",
+          "label": "revised shaft index",
+          "shaft": "stern",
+          "rpm_low": 1100,
+          "rpm_high": 1800,
+          "orders": [
+            "axial"
+          ]
+        },
+        {
+          "key": "outer-band",
+          "label": "outer-band public output",
+          "shaft": "stern",
+          "rpm_low": 1400,
+          "rpm_high": 2400,
+          "orders": [
+            "axial",
+            "lateral"
+          ]
+        },
+        {
+          "key": "partial-row"
+        }
+      ]
+    },
+    "expect": {
+      "edition": 3,
+      "accepted": 2
+    }
+  },
+  {
+    "action": "mirror-search-query",
+    "data": {
+      "scope": "harbor-service-dock",
+      "at": 132,
+      "receipt": "mirror-axial",
+      "shaft": "stern",
+      "wanted": [
+        "axial"
+      ],
+      "rpm": 1550,
+      "floor": 25,
+      "edition": 3
+    },
+    "expect": {
+      "unsafe": false,
+      "reported": [
+        "axial"
+      ]
+    }
+  },
+  {
+    "action": "publish-bearing-index",
+    "data": {
+      "edition": 3,
+      "epoch": 2,
+      "at": 133
+    },
+    "error": 409
+  },
+  {
+    "action": "mirror-search-query",
+    "data": {
+      "scope": "harbor-service-dock",
+      "at": 134,
+      "receipt": "mirror-both",
+      "shaft": "stern",
+      "wanted": [
+        "axial",
+        "lateral"
+      ],
+      "rpm": 1550,
+      "floor": 25,
+      "edition": 3
+    },
+    "expect": {
+      "unsafe": false,
+      "reported": [
+        "axial",
+        "lateral"
+      ]
+    }
+  },
+  {
+    "action": "publish-bearing-index",
+    "data": {
+      "edition": 3,
+      "epoch": 2,
+      "at": 135
+    },
+    "expect": {
+      "edition": 3,
+      "epoch": 3
+    }
+  },
+  {
+    "action": "draw-shift-lot",
+    "data": {
+      "shift": "shift-stern-1",
+      "lot": 2
+    },
+    "expect": {
+      "lot": 2,
+      "receipts": [
+        "patrol-a",
+        "patrol-c"
+      ],
+      "reused": true
+    }
+  },
+  {
+    "action": "read-shift-lots",
+    "data": {
+      "shift": "shift-stern-1"
+    },
+    "expect": {
+      "shift": "shift-stern-1",
+      "epoch": 2
+    }
+  },
+  {
+    "action": "read-decision-receipt",
+    "data": {
+      "receipt": "patrol-c"
+    },
+    "expect": {
+      "is_active_epoch": false
+    }
+  },
+  {
+    "action": "activation-at",
+    "data": {
+      "at": 135
+    },
+    "expect": {
+      "active_at": 135
+    }
   }
 ]

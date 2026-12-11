@@ -1,5 +1,6 @@
 """Wire the operator's actions to publication, input, and exposure transactions."""
-from . import dispatch, editions, events, live_sources, strategy
+from functools import partial
+from . import dispatch, editions, events, live_sources, lots, strategy
 
 
 def configure(db):
@@ -7,10 +8,12 @@ def configure(db):
     live_sources.configure(db)
     dispatch.configure(db)
     events.configure(db)
+    lots.configure(db)
 
 
 def publish(db, data):
-    return editions.move(db, data, dispatch.gate if strategy.SHADOW else None)
+    gate = partial(dispatch.gate, policy=strategy) if strategy.SHADOW else None
+    return editions.move(db, data, gate)
 
 
 def diagnose(db, data):
@@ -65,8 +68,12 @@ ACTIONS = {
     'read-feedback-summary': lambda db, data: events.summary(db, data, strategy),
     'unresolved-feedback': lambda db, data: events.unresolved(db, data, strategy),
     'sample-outcomes': lambda db, data: events.sample(db, data, strategy),
+    'seal-shift-lots': lots.seal,
+    'read-shift-lots': lots.book,
+    'draw-shift-lot': lots.draw,
 }
 if strategy.SHADOW:
     ACTIONS['mirror-search-query'] = lambda db, data: dispatch.mirror(db, data, strategy)
 
 REPLAY_ACTIONS = {strategy.ACTIONS[action] for action in ('stage', 'publish', 'bind', 'observe', 'feedback')}
+REPLAY_ACTIONS |= {'seal-shift-lots', 'draw-shift-lot'}

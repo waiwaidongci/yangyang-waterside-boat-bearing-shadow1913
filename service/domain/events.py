@@ -1,12 +1,17 @@
 """Attribute feedback and report bounded samples by publication epoch."""
 from ..errors import ServiceError
 from .editions import identifier, integer
+from . import lots
 
 
 def configure(db):
     db.execute('''CREATE TABLE IF NOT EXISTS outcome(
         event TEXT PRIMARY KEY, receipt TEXT NOT NULL UNIQUE REFERENCES dispatch_receipt(receipt),
         label TEXT NOT NULL, at INTEGER NOT NULL, received INTEGER NOT NULL
+    )''')
+    db.execute('''CREATE TABLE IF NOT EXISTS missed_alarm(
+        receipt TEXT PRIMARY KEY REFERENCES outcome(receipt),
+        missed_order TEXT NOT NULL, rpm INTEGER NOT NULL
     )''')
     db.execute('CREATE INDEX IF NOT EXISTS receipts_by_epoch ON dispatch_receipt(scope,epoch,at,item)')
 
@@ -23,8 +28,15 @@ def attribute(db, data, policy):
     related = db.execute('SELECT receipt,epoch,item,at FROM dispatch_receipt WHERE receipt=?', (receipt,)).fetchone()
     if related is None:
         raise ServiceError(404, 'unknown_receipt', 'Receipt does not exist')
+    missed = None
     if related['item'] is None:
-        raise ServiceError(409, 'unexposed_receipt', 'Nothing was exposed for this receipt')
+        # A silent receipt may only be registered as a missed alarm, and only
+        # after its shift lottery drew a lot containing it.
+        if label != policy.LABELS[1] or not lots.authorized(db, receipt):
+            raise ServiceError(409, 'unexposed_receipt', 'Nothing was exposed for this receipt')
+        missed = (identifier(data['order'], 'order'), integer(data['rpm'], 'rpm', 1, 9000))
+    elif label == policy.LABELS[1] and 'order' in data:
+        missed = (identifier(data['order'], 'order'), integer(data['rpm'], 'rpm', 1, 9000))
     known = db.execute('SELECT * FROM outcome WHERE event=? OR receipt=?', (event, receipt)).fetchone()
     if known:
         if (event, receipt, at, label) != (known['event'], known['receipt'], known['at'], known['label']):
@@ -36,6 +48,8 @@ def attribute(db, data, policy):
     if received >= related['at'] + 2 * policy.WINDOW:
         raise ServiceError(409, 'ingest_closed', 'Feedback was received after the late arrival window')
     db.execute('INSERT INTO outcome VALUES(?,?,?,?,?)', (event, receipt, label, at, received))
+    if missed is not None:
+        db.execute('INSERT INTO missed_alarm VALUES(?,?,?)', (receipt, missed[0], missed[1]))
     return {'recorded': True, 'item': related['item'], 'epoch': related['epoch'], 'label': label}
 
 
@@ -83,9 +97,12 @@ def sample(db, data, policy):
     at = integer(data['at'], 'at')
     after = integer(data.get('after', 0), 'after')
     limit = integer(data.get('limit', 25), 'limit', 1, 100)
-    rows = db.execute('''SELECT r.seq,r.receipt,r.item,r.segment,r.at,r.epoch,o.label,o.received
+    rows = db.execute('''SELECT r.seq,r.receipt,r.item,r.segment,r.at,r.epoch,o.label,o.received,
+        m.missed_order,m.rpm
         FROM dispatch_receipt r LEFT JOIN outcome o ON r.receipt=o.receipt AND o.received<=?
-        WHERE r.scope=? AND r.epoch=? AND r.at<=? AND r.seq>? AND r.item IS NOT NULL
+        LEFT JOIN missed_alarm m ON m.receipt=o.receipt
+        WHERE r.scope=? AND r.epoch=? AND r.at<=? AND r.seq>?
+        AND (r.item IS NOT NULL OR o.event IS NOT NULL)
         ORDER BY r.seq LIMIT ?''', (at, scope, epoch, at, after, limit + 1)).fetchall()
     disclosed = []
     for row in rows[:limit]:
@@ -98,8 +115,9 @@ def sample(db, data, policy):
 def timeline(db, data):
     receipt = identifier(data['receipt'], 'receipt')
     item = db.execute('''SELECT r.receipt,r.epoch,r.segment,r.item,r.at AS exposed_at,
-        o.event,o.label,o.at AS outcome_at,o.received
-        FROM dispatch_receipt r LEFT JOIN outcome o ON r.receipt=o.receipt WHERE r.receipt=?''', (receipt,)).fetchone()
+        o.event,o.label,o.at AS outcome_at,o.received,m.missed_order,m.rpm
+        FROM dispatch_receipt r LEFT JOIN outcome o ON r.receipt=o.receipt
+        LEFT JOIN missed_alarm m ON m.receipt=o.receipt WHERE r.receipt=?''', (receipt,)).fetchone()
     if item is None:
         raise ServiceError(404, 'unknown_receipt', 'Receipt does not exist')
     return {'timeline': dict(item)}

@@ -112,10 +112,11 @@ def mirror(db, data, policy):
     return record
 
 
-def gate(db, candidate, current, at):
+def gate(db, candidate, current, at, policy):
     accepted = set()
     total = violations = 0
     snapshots = {}
+    fresh = []
     for row in db.execute('''SELECT * FROM shadow_observation WHERE edition=? AND epoch=?
         AND captured BETWEEN ? AND ?''', (candidate['edition'], current['epoch'], max(0, at-600), at)):
         scope = row['scope']
@@ -127,9 +128,21 @@ def gate(db, candidate, current, at):
         accepted.add(result['coverage_key'])
         total += 1
         violations += int(result['unsafe'])
+        fresh.append((scope, result))
     if len(accepted) < candidate['settings']['scope_floor'] or violations:
         message = f'{len(accepted)} coverage cells and {violations} regressions in {total} fresh comparisons'
         raise ServiceError(409, 'insufficient_shadow_evidence', message)
+    pending = db.execute('''SELECT o.receipt,r.scope,r.segment,m.missed_order,m.rpm
+        FROM outcome o JOIN dispatch_receipt r ON r.receipt=o.receipt
+        JOIN missed_alarm m ON m.receipt=o.receipt
+        WHERE o.label=? AND r.epoch=?''', (policy.LABELS[1], current['epoch'])).fetchall()
+    uncovered = sorted(row['receipt'] for row in pending if not any(
+        scope == row['scope'] and row['missed_order'] in result.get('reported', ())
+        and result['coverage_key'] == row['segment'] + ':' + str(row['rpm'] // 250)
+        for scope, result in fresh))
+    if uncovered:
+        raise ServiceError(409, 'missed_alarm_unverified',
+                           'Candidate must report the missed order for: ' + ', '.join(uncovered))
 
 
 def changes_since_receipt(db, data):

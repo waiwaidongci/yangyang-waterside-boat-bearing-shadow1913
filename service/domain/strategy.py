@@ -159,4 +159,5 @@ def compare(reference, candidate, request):
     lost = sorted(old.keys() - new.keys())
     attenuated = sorted(order for order in old.keys() & new.keys() if new[order] * 100 < old[order] * 80)
     return {'coverage_key': request['segment'] + ':' + str(request['rpm'] // 250), 'lost': lost,
-            'attenuated': attenuated, 'unsafe': not old or bool(lost or attenuated)}
+            'attenuated': attenuated, 'reported': sorted(new),
+            'unsafe': not old or bool(lost or attenuated)}
